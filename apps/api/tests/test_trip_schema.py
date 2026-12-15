@@ -32,3 +32,8 @@ def test_bad_pace_rejected():
 def test_negative_budget_rejected():
     with pytest.raises(ValidationError):
         TripCreate(**{**VALID, "budget_usd": -10})
+
+
+def test_blank_destination_rejected():
+    with pytest.raises(ValidationError):
+        TripCreate(**{**VALID, "destination": "   "})

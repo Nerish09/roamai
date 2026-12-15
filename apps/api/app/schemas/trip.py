@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 
 class TripCreate(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
     destination: str = Field(min_length=1, max_length=100)
     days: int = Field(ge=1, le=7)
     budget_usd: float = Field(ge=0)

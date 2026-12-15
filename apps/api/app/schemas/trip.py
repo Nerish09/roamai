@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -10,3 +11,25 @@ class TripCreate(BaseModel):
     travelers: int = Field(ge=1, le=10)
     interests: list[str] = Field(min_length=1)
     pace: Literal["relaxed", "balanced", "packed"]
+
+
+class StopOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: int
+    day: int
+    position: int
+    name: str
+    category: str
+    lat: float
+    lon: float
+    est_cost_usd: float
+    description: str | None
+
+
+class TripOut(TripCreate):
+    model_config = {"from_attributes": True}
+
+    id: int
+    created_at: datetime
+    stops: list[StopOut]

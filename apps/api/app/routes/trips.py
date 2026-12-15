@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -14,4 +14,12 @@ def create_trip(payload: TripCreate, db: Session = Depends(get_db)):
     db.add(trip)
     db.commit()
     db.refresh(trip)
+    return trip
+
+
+@router.get("/{trip_id}", response_model=TripOut)
+def get_trip(trip_id: int, db: Session = Depends(get_db)):
+    trip = db.get(Trip, trip_id)
+    if trip is None:
+        raise HTTPException(status_code=404, detail="Trip not found")
     return trip

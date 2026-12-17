@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 
 import httpx
@@ -5,9 +6,14 @@ import httpx
 from app.engine.errors import ServiceUnavailable
 from app.engine.geocode import USER_AGENT
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+DEFAULT_OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 RADIUS_M = 5000
 PER_INTEREST = 60
+SERVER_TIMEOUT_S = 15
 
 # interest -> (OpenStreetMap tag key, allowed values); empty means any value
 INTERESTS = {
@@ -41,22 +47,38 @@ def _category(tags, interests):
     return None
 
 
-def fetch_places(lat: float, lon: float, interests: list[str], client: httpx.Client) -> list[Place]:
+def _overpass_urls():
+    configured = os.getenv("OVERPASS_URLS")
+    return configured.split(",") if configured else DEFAULT_OVERPASS_URLS
+
+
+def _post_with_failover(client, query, urls):
+    failures = []
+    for url in urls:
+        try:
+            response = client.post(
+                url, data={"data": query}, headers={"User-Agent": USER_AGENT},
+                timeout=SERVER_TIMEOUT_S,
+            )
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            failures.append(f"{httpx.URL(url).host}: {exc}")
+    raise ServiceUnavailable("Overpass failed on every server: " + "; ".join(failures))
+
+
+def fetch_places(
+    lat: float, lon: float, interests: list[str], client: httpx.Client, urls: list[str] | None = None
+) -> list[Place]:
     parts = "".join(
         f"nwr{_tag_filter(*INTERESTS[i])}(around:{RADIUS_M},{lat},{lon});out center {PER_INTEREST};"
         for i in interests
     )
-    query = f"[out:json][timeout:25];{parts}"
-    try:
-        response = client.post(
-            OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=30
-        )
-        response.raise_for_status()
-    except httpx.HTTPError as exc:
-        raise ServiceUnavailable(f"Overpass failed: {exc}") from exc
+    query = f"[out:json][timeout:12];{parts}"
+    data = _post_with_failover(client, query, urls or _overpass_urls())
 
     places, seen = [], set()
-    for element in response.json()["elements"]:
+    for element in data.get("elements", []):
         tags = element.get("tags", {})
         name = tags.get("name")
         category = _category(tags, interests)

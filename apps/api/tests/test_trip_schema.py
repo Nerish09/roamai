@@ -37,3 +37,17 @@ def test_negative_budget_rejected():
 def test_blank_destination_rejected():
     with pytest.raises(ValidationError):
         TripCreate(**{**VALID, "destination": "   "})
+
+
+def test_unknown_interest_rejected():
+    with pytest.raises(ValidationError):
+        TripCreate(**{**VALID, "interests": ["pizza"]})
+
+
+def test_schema_interests_match_engine():
+    from typing import get_args
+
+    from app.engine.places import INTERESTS
+    from app.schemas.trip import Interest
+
+    assert set(get_args(Interest)) == set(INTERESTS)

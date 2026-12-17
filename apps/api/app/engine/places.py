@@ -7,6 +7,7 @@ from app.engine.geocode import USER_AGENT
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 RADIUS_M = 5000
+PER_INTEREST = 60
 
 # interest -> (OpenStreetMap tag key, allowed values); empty means any value
 INTERESTS = {
@@ -42,9 +43,10 @@ def _category(tags, interests):
 
 def fetch_places(lat: float, lon: float, interests: list[str], client: httpx.Client) -> list[Place]:
     parts = "".join(
-        f"nwr{_tag_filter(*INTERESTS[i])}(around:{RADIUS_M},{lat},{lon});" for i in interests
+        f"nwr{_tag_filter(*INTERESTS[i])}(around:{RADIUS_M},{lat},{lon});out center {PER_INTEREST};"
+        for i in interests
     )
-    query = f"[out:json][timeout:25];({parts});out center 200;"
+    query = f"[out:json][timeout:25];{parts}"
     try:
         response = client.post(
             OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=30

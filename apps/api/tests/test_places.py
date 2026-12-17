@@ -30,3 +30,15 @@ def test_fetch_places_parses_and_categorizes():
         ("Chicago Water Tower", "architecture"),
     ]
     assert places[1].lat == 41.88
+
+
+def test_query_limits_each_interest_separately():
+    seen = {}
+
+    def handler(request):
+        seen["body"] = request.content.decode()
+        return httpx.Response(200, json={"elements": []})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    fetch_places(41.88, -87.63, ["food", "nature", "nightlife"], client)
+    assert seen["body"].count("out+center+60") == 3

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.engine.errors import ServiceUnavailable
 from app.engine.geocode import USER_AGENT
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
@@ -44,10 +45,13 @@ def fetch_places(lat: float, lon: float, interests: list[str], client: httpx.Cli
         f"nwr{_tag_filter(*INTERESTS[i])}(around:{RADIUS_M},{lat},{lon});" for i in interests
     )
     query = f"[out:json][timeout:25];({parts});out center 200;"
-    response = client.post(
-        OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=30
-    )
-    response.raise_for_status()
+    try:
+        response = client.post(
+            OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=30
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise ServiceUnavailable(f"Overpass failed: {exc}") from exc
 
     places, seen = [], set()
     for element in response.json()["elements"]:

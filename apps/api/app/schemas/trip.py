@@ -4,6 +4,9 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+Interest = Literal["food", "sightseeing", "architecture", "nature", "nightlife"]
+
+
 class TripCreate(BaseModel):
     model_config = {"str_strip_whitespace": True}
 
@@ -11,7 +14,7 @@ class TripCreate(BaseModel):
     days: int = Field(ge=1, le=7)
     budget_usd: float = Field(ge=0)
     travelers: int = Field(ge=1, le=10)
-    interests: list[str] = Field(min_length=1)
+    interests: list[Interest] = Field(min_length=1, max_length=5)
     pace: Literal["relaxed", "balanced", "packed"]
 
 

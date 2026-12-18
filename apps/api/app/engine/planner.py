@@ -1,4 +1,4 @@
-from math import asin, cos, radians, sin, sqrt
+from math import asin, ceil, cos, radians, sin, sqrt
 
 EARTH_RADIUS_KM = 6371
 
@@ -22,3 +22,25 @@ def pick_stops(places, interests, days, pace):
             if queues[interest] and len(picked) < target:
                 picked.append(queues[interest].pop(0))
     return picked
+
+
+def _distance(a, b):
+    return haversine_km(a.lat, a.lon, b.lat, b.lon)
+
+
+def group_into_days(places, days):
+    remaining = list(places)
+    result = []
+    for day in range(days):
+        if not remaining:
+            result.append([])
+            continue
+        size = ceil(len(remaining) / (days - day))
+        mid_lat = sum(p.lat for p in remaining) / len(remaining)
+        mid_lon = sum(p.lon for p in remaining) / len(remaining)
+        seed = max(remaining, key=lambda p: haversine_km(p.lat, p.lon, mid_lat, mid_lon))
+        group = sorted(remaining, key=lambda p: _distance(seed, p))[:size]
+        result.append(group)
+        taken = {id(p) for p in group}
+        remaining = [p for p in remaining if id(p) not in taken]
+    return result

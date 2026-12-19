@@ -44,3 +44,19 @@ def group_into_days(places, days):
         taken = {id(p) for p in group}
         remaining = [p for p in remaining if id(p) not in taken]
     return result
+
+
+def order_route(stops):
+    if not stops:
+        return []
+    route = [stops[0]]
+    left = list(stops[1:])
+    while left:
+        nearest = min(left, key=lambda p: _distance(route[-1], p))
+        route.append(nearest)
+        left.remove(nearest)
+    return route
+
+
+def route_km(stops):
+    return sum(_distance(a, b) for a, b in zip(stops, stops[1:]))

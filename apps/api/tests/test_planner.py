@@ -59,3 +59,26 @@ def test_group_with_fewer_places_than_days():
     days = group_into_days([make("Only", "food")], days=3)
     assert len(days) == 3
     assert sum(len(d) for d in days) == 1
+
+
+from app.engine.planner import order_route, route_km
+
+
+def test_order_route_walks_to_nearest_each_time():
+    a = make("A", "food", 41.880, -87.63)
+    b = make("B", "food", 41.890, -87.63)
+    c = make("C", "food", 41.900, -87.63)
+    d = make("D", "food", 41.910, -87.63)
+    assert [p.name for p in order_route([a, c, d, b])] == ["A", "B", "C", "D"]
+
+
+def test_route_km_adds_up_each_leg():
+    a = make("A", "food", 41.88, -87.63)
+    b = make("B", "food", 41.89, -87.63)
+    assert route_km([a, b, a]) == pytest.approx(2 * haversine_km(41.88, -87.63, 41.89, -87.63))
+
+
+def test_order_route_handles_empty_and_single():
+    assert order_route([]) == []
+    one = make("Solo", "food")
+    assert order_route([one]) == [one]

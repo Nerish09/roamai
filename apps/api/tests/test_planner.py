@@ -82,3 +82,32 @@ def test_order_route_handles_empty_and_single():
     assert order_route([]) == []
     one = make("Solo", "food")
     assert order_route([one]) == [one]
+
+
+from app.engine.planner import COST_PER_PERSON, DAILY_EXTRA_PER_PERSON, build_plan
+
+
+def test_build_plan_costs_and_budget_flags():
+    places = [make("Cafe", "food"), make("Park", "nature")]
+    plan = build_plan(places, ["food", "nature"], days=1, pace="relaxed", budget_usd=10, travelers=2)
+    expected = 2 * (COST_PER_PERSON["food"] + COST_PER_PERSON["nature"] + DAILY_EXTRA_PER_PERSON)
+    assert plan.total_cost_usd == expected
+    assert plan.over_budget is True
+    assert plan.budget_gap_usd == expected - 10
+
+
+def test_build_plan_marks_short_days():
+    places = [make("Only", "food")]
+    plan = build_plan(places, ["food"], days=2, pace="relaxed", budget_usd=1000, travelers=1)
+    assert plan.short_days == [1, 2]
+    assert plan.over_budget is False
+    assert plan.budget_gap_usd == 0
+
+
+def test_build_plan_end_to_end_shape():
+    north = [make(f"N{i}", "food", 41.95 + i * 0.002, -87.65) for i in range(4)]
+    south = [make(f"S{i}", "architecture", 41.80 + i * 0.002, -87.60) for i in range(4)]
+    plan = build_plan(north + south, ["food", "architecture"], days=2, pace="balanced", budget_usd=2000, travelers=2)
+    assert [len(day) for day in plan.days] == [4, 4]
+    assert len(plan.day_km) == 2
+    assert plan.short_days == []

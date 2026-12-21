@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from math import asin, ceil, cos, radians, sin, sqrt
 
 EARTH_RADIUS_KM = 6371
@@ -60,3 +61,35 @@ def order_route(stops):
 
 def route_km(stops):
     return sum(_distance(a, b) for a, b in zip(stops, stops[1:]))
+
+
+# shortcut: rough placeholder prices per person, replace with real price data when a free source turns up
+COST_PER_PERSON = {"food": 25, "sightseeing": 20, "architecture": 5, "nature": 0, "nightlife": 15}
+DAILY_EXTRA_PER_PERSON = 20
+
+
+@dataclass
+class Plan:
+    days: list
+    day_km: list
+    total_cost_usd: float
+    over_budget: bool
+    budget_gap_usd: float
+    short_days: list
+
+
+def build_plan(places, interests, days, pace, budget_usd, travelers):
+    stops = pick_stops(places, interests, days, pace)
+    grouped = [order_route(day) for day in group_into_days(stops, days)]
+
+    per_person = sum(COST_PER_PERSON[p.category] for p in stops) + DAILY_EXTRA_PER_PERSON * days
+    total = per_person * travelers
+
+    return Plan(
+        days=grouped,
+        day_km=[round(route_km(day), 2) for day in grouped],
+        total_cost_usd=total,
+        over_budget=total > budget_usd,
+        budget_gap_usd=max(0, total - budget_usd),
+        short_days=[i + 1 for i, day in enumerate(grouped) if len(day) < STOPS_PER_DAY[pace]],
+    )

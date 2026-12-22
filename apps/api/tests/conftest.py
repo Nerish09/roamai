@@ -4,6 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
+import app.models.cache  # noqa: F401
 import app.models.trip  # noqa: F401, registers the tables
 
 

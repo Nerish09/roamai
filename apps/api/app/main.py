@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+import app.models.cache  # noqa: F401
 import app.models.trip  # noqa: F401, registers the tables
 from app.database import Base, engine
 from app.routes import trips

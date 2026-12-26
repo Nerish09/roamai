@@ -42,3 +42,29 @@ def test_generate_builds_saves_and_returns_plan(client):
 
     again = client.post(f"/trips/{trip_id}/generate").json()
     assert len(again["trip"]["stops"]) == 6
+
+
+def broken_services(nominatim_json):
+    def handler(request):
+        if request.url.host == "nominatim.openstreetmap.org":
+            return httpx.Response(200, json=nominatim_json)
+        return httpx.Response(502)
+    return lambda: httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_generate_unknown_destination_returns_404(client):
+    app.dependency_overrides[get_http_client] = broken_services([])
+    trip_id = client.post("/trips", json={**TRIP, "destination": "Atlantis"}).json()["id"]
+
+    r = client.post(f"/trips/{trip_id}/generate")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "We couldn't find that destination"
+
+
+def test_generate_map_service_down_returns_503(client):
+    app.dependency_overrides[get_http_client] = broken_services([{"lat": "41.88", "lon": "-87.63"}])
+    trip_id = client.post("/trips", json=TRIP).json()["id"]
+
+    r = client.post(f"/trips/{trip_id}/generate")
+    assert r.status_code == 503
+    assert "try again" in r.json()["detail"]

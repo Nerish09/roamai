@@ -38,3 +38,22 @@ class TripOut(TripCreate):
     id: int
     created_at: datetime
     stops: list[StopOut]
+
+
+class DayWeatherOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    date: str
+    temp_max_f: float
+    rain_chance: int
+    rain_warning: bool
+
+
+class GenerateOut(BaseModel):
+    trip: TripOut
+    total_cost_usd: float
+    over_budget: bool
+    budget_gap_usd: float
+    short_days: list[int]
+    day_km: list[float]
+    weather: list[DayWeatherOut] | None

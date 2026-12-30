@@ -10,3 +10,7 @@ class LLMResponse:
 
 class LLMClient(Protocol):
     def complete(self, messages: list[dict], tools: list[dict] | None = None) -> LLMResponse: ...
+
+
+class LLMOutputError(Exception):
+    """The model kept giving answers that failed validation."""

@@ -35,4 +35,4 @@ def destination_not_found(request: Request, exc: DestinationNotFound):
 
 @app.exception_handler(ServiceUnavailable)
 def service_unavailable(request: Request, exc: ServiceUnavailable):
-    return JSONResponse(status_code=503, content={"detail": "Map service is busy, try again in a minute"})
+    return JSONResponse(status_code=503, content={"detail": "A service we use is busy, try again in a minute"})
